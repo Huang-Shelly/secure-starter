@@ -1,3 +1,5 @@
+import { redactKnownSecretValues } from "@/lib/secret-registry";
+
 /**
  * 個資與金鑰過濾：用在日誌與 AI 輸出，避免敏感資料外洩。
  * 規則刻意偏保守（寧可多遮），需要時再依產品調整。
@@ -12,7 +14,12 @@ const SECRET_PATTERNS: Array<[RegExp, string]> = [
   [/\b(AKIA|ASIA)[A-Z0-9]{16}\b/g, "[REDACTED_AWS_KEY]"],
   [/\bAIza[0-9A-Za-z_-]{35}\b/g, "[REDACTED_GOOGLE_KEY]"],
   [/\bxox[abprs]-[A-Za-z0-9-]{10,}\b/g, "[REDACTED_SLACK_TOKEN]"],
-  [/\b(?:sk|rk)_live_[A-Za-z0-9]{16,}\b/g, "[REDACTED_STRIPE_KEY]"],
+  [/\b(?:sk|rk)_(?:live|test)_[A-Za-z0-9]{16,}\b/g, "[REDACTED_STRIPE_KEY]"],
+  [/\bnpm_[A-Za-z0-9]{36}\b/g, "[REDACTED_NPM_TOKEN]"],
+  [/\bglpat-[A-Za-z0-9_-]{20,}\b/g, "[REDACTED_GITLAB_TOKEN]"],
+  [/\bhf_[A-Za-z0-9]{30,}\b/g, "[REDACTED_HF_TOKEN]"],
+  [/\bSG\.[A-Za-z0-9_-]{16,}\.[A-Za-z0-9_-]{16,}\b/g, "[REDACTED_SENDGRID_KEY]"],
+  [/\bGOCSPX-[A-Za-z0-9_-]{20,}\b/g, "[REDACTED_GOOGLE_OAUTH_SECRET]"],
   [/\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\b/g, "[REDACTED_JWT]"],
   [/\b(postgres(?:ql)?|mysql|mongodb(?:\+srv)?|redis):\/\/[^\s:@/]+:[^\s@/]+@/gi, "$1://[REDACTED_CREDENTIALS]@"],
   [/\b(password|passwd|pwd|secret|api[_-]?key|token)\s*[:=]\s*["']?[^\s"',;]{6,}/gi, "$1=[REDACTED]"],
@@ -44,7 +51,8 @@ function luhnValid(digits: string): boolean {
 }
 
 export function redactSecrets(text: string): string {
-  let out = text;
+  // 先逐字遮蔽啟動時登錄的實際金鑰值，再套用格式規則
+  let out = redactKnownSecretValues(text);
   for (const [re, rep] of SECRET_PATTERNS) out = out.replace(re, rep);
   return out;
 }

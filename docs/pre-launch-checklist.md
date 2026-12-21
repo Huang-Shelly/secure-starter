@@ -43,6 +43,9 @@
 
 - [ ] 正式環境 `APP_ORIGIN` 為 https，`WEBAUTHN_RP_ID` 正確
 - [ ] 所有祕密來自 Secret Manager；repo、映像、日誌中沒有任何祕密
+- [ ] 金鑰清單已填寫（[金鑰管理](secrets-management.md)）：每個服務、每個環境各一把，權限最小、有花費上限與負責人
+- [ ] 資料庫執行期帳號只有 DML；遷移帳號只在遷移工作出現
+- [ ] CI / 部署用 OIDC，GitHub 上沒有長期雲端 key；production Environment 需人工核准
 - [ ] `RATE_LIMIT_SCALE=1`；在代理後方時已設定 `TRUSTED_PROXY_HOPS`；多台機器時速率限制使用共享儲存
 - [ ] 資料庫：App 帳號最小權限、啟用 TLS、自動備份且**已實際演練還原**
 - [ ] CDN / WAF：封鎖 TRACE/TRACK、啟用 DDoS 防護
@@ -53,7 +56,7 @@
 
 - [ ] 日誌集中收集，設定以下告警：`security.*` 事件暴增、大量 401/403/429、`audit` 中的 `denied`、5xx 比例
 - [ ] 稽核日誌保存期限符合法規（個資法 / 產業規範）
-- [ ] 有事件應變流程：誰接告警、怎麼撤銷 Session / 金鑰、怎麼通知使用者
+- [ ] 有事件應變流程：誰接告警、怎麼撤銷 Session / 金鑰、怎麼通知使用者（金鑰見[外洩應變手冊](secrets-management.md#8-外洩應變手冊懷疑或確定金鑰外洩時)）
 - [ ] `SECURITY.md` 的弱點通報管道可用（已開啟 Private vulnerability reporting）
 
 ## 6. 隱私與法遵

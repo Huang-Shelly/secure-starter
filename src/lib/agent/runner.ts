@@ -70,7 +70,8 @@ export async function runAgent(opts: {
   const limits = { ...DEFAULT_LIMITS, ...opts.limits };
   const { llm, registry, ctx } = opts;
 
-  const userMessage = opts.userMessage.slice(0, limits.maxUserMessageChars);
+  // 使用者若不小心貼上金鑰，先遮蔽再送給模型（避免金鑰進入模型上下文與第三方日誌）
+  const userMessage = redactSecrets(opts.userMessage.slice(0, limits.maxUserMessageChars));
   const messages: BetaMessageParam[] = [{ role: "user", content: userMessage }];
   const tools = registry.definitions();
   const pendingActions: AgentResult["pendingActions"] = [];

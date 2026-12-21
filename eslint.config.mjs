@@ -19,6 +19,29 @@ const config = [
       "no-console": ["warn", { allow: ["warn", "error"] }],
     },
   },
+  {
+    // Agent 與工具程式碼拿不到金鑰：不得讀取 env / process.env，也不得開子行程。
+    // 需要呼叫外部服務時，由伺服器端模組持有金鑰並提供已授權的函式給工具使用。
+    // 唯一例外是 src/lib/agent/server.ts（負責把 Claude API key 交給 SDK，key 不會進入模型上下文）。
+    files: ["src/lib/agent/**/*.ts"],
+    ignores: ["src/lib/agent/server.ts"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          paths: [
+            { name: "@/lib/env", message: "Agent 程式碼不得直接讀取設定或金鑰（見 docs/secrets-management.md）。" },
+            { name: "node:child_process", message: "Agent 工具不得開子行程。" },
+            { name: "child_process", message: "Agent 工具不得開子行程。" },
+          ],
+        },
+      ],
+      "no-restricted-properties": [
+        "error",
+        { object: "process", property: "env", message: "Agent 程式碼不得讀取 process.env。" },
+      ],
+    },
+  },
 ];
 
 export default config;

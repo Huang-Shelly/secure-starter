@@ -11,6 +11,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",
+    "lint:workflows": "node scripts/check-workflows.mjs",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
@@ -18,7 +19,7 @@
     "db:migrate": "prisma migrate deploy",
     "db:migrate:dev": "prisma migrate dev",
     "redteam:llm": "vitest run --config redteam/llm/vitest.config.ts",
-    "check": "npm run lint && npm run typecheck && npm run test",
+    "check": "npm run lint && npm run lint:workflows && npm run typecheck && npm run test",
     "redteam:api": "st --config-file redteam/api/schemathesis.toml run redteam/api/openapi.yaml --url ${APP_URL:-http://localhost:3000} --checks all --exclude-checks unsupported_method"
   },
   "dependencies": {
