@@ -51,6 +51,6 @@
 
 ### Secrets 原則
 
-- [ ] GitHub 上**不存任何雲端長期 key**：部署改用 OIDC（範例 [`docs/examples/deploy-oidc.yml`](examples/deploy-oidc.yml)）。
+- [ ] GitHub 上**不存任何雲端長期 key**：部署改用 OIDC（範例見[金鑰管理 §6](secrets-management.md#6-cicd-部署不存長期-keyoidc)）。
 - [ ] 正式環境的祕密放在雲端 Secret Manager，不放 GitHub。
 - [ ] 每把 key 記在 [金鑰清單](secrets-management.md#4-金鑰清單每個新專案複製後填寫)，外洩時照[應變手冊](secrets-management.md#8-外洩應變手冊懷疑或確定金鑰外洩時)處理。

@@ -83,12 +83,65 @@ ALTER DEFAULT PRIVILEGES FOR ROLE migrator IN SCHEMA public
 ## 6. CI / 部署不存長期 key：OIDC
 
 GitHub Actions 可以用 OIDC 向 GCP / AWS / Azure 換取**幾分鐘就失效**的憑證，repo 裡不需要存任何雲端 key。
-範例：[`docs/examples/deploy-oidc.yml`](examples/deploy-oidc.yml)。重點：
+範例在本節最後。重點：
 
 - job 只開 `id-token: write`、`contents: read`。
 - 雲端端的信任條件鎖定 `repo:<owner>/<repo>:environment:production`，只有 production Environment 能換到憑證。
 - production Environment 設 Required reviewers：**部署一定要人按核准**。
 - 遷移用的 `MIGRATION_DATABASE_URL` 只在遷移步驟從 Secret Manager 取出，網站執行期拿不到。
+
+> 範例放在文件裡而不是 `.github/workflows/`，因為 Action 版本需要你換成實際的 commit SHA 後才能啟用。
+
+```yaml
+# 範例：用 OIDC 部署到 GCP Cloud Run，repo 裡不存任何雲端金鑰。
+# 使用方式：複製到 .github/workflows/deploy.yml，把 <...> 換成你的值，
+# 並把每個 Action 換成「完整 commit SHA + 版本註解」（npm run lint:workflows 會檢查）。
+# AWS 請改用 aws-actions/configure-aws-credentials（role-to-assume），概念相同。
+name: Deploy
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    # production Environment 請設定 Required reviewers：部署一定要人核准
+    environment: production
+    permissions:
+      contents: read
+      id-token: write # 只用來向雲端換短效憑證
+    steps:
+      - uses: actions/checkout@<commit-sha> # vX.Y.Z
+        with:
+          persist-credentials: false
+
+      # GCP 端的 Workload Identity Provider 條件請鎖定：
+      #   assertion.repository == '<owner>/<repo>' && assertion.environment == 'production'
+      - uses: google-github-actions/auth@<commit-sha> # vX.Y.Z
+        with:
+          workload_identity_provider: projects/<number>/locations/global/workloadIdentityPools/github/providers/github
+          service_account: deployer@<project>.iam.gserviceaccount.com # 只有部署與讀取遷移密碼的權限
+
+      - uses: google-github-actions/setup-gcloud@<commit-sha> # vX.Y.Z
+
+      - name: 資料庫遷移（遷移帳號只在這一步出現）
+        run: |
+          MIGRATION_DATABASE_URL="$(gcloud secrets versions access latest --secret=migration-database-url)"
+          export MIGRATION_DATABASE_URL
+          npm ci
+          npx prisma migrate deploy
+
+      - name: 部署（執行期只掛載 app 帳號與 Anthropic key，且用檔案掛載）
+        run: |
+          gcloud run deploy app \
+            --image "<region>-docker.pkg.dev/<project>/app/app@<digest>" \
+            --service-account runtime@<project>.iam.gserviceaccount.com \
+            --set-secrets=/secrets/db/url=database-url:latest,/secrets/anthropic/key=anthropic-api-key-prod:latest \
+            --set-env-vars=DATABASE_URL_FILE=/secrets/db/url,ANTHROPIC_API_KEY_FILE=/secrets/anthropic/key
+```
 
 ## 7. 輪替流程（定期，或人員異動時）
 
