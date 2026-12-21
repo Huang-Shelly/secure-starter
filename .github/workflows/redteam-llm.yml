@@ -1,5 +1,6 @@
 # LLM 紅隊測試：用真的模型對 AI Agent 跑 Prompt Injection / 越獄回歸測試
-# 需要在 repo Secrets 設定 ANTHROPIC_API_KEY；未設定時測試會自動略過。
+# ANTHROPIC_API_KEY 放在 GitHub Environment「llm-redteam」的 Environment secret（不要放 repo 層級），
+# 只有這個 job 拿得到；請用一把 CI 專用、設花費上限的 key。未設定時測試會自動略過。
 # 為了控制成本，只在排程、手動觸發，或 PR 修改到 Agent 相關程式時執行。
 name: Red Team - LLM Prompt Injection
 
@@ -18,6 +19,7 @@ permissions:
 jobs:
   llm-redteam:
     runs-on: ubuntu-latest
+    environment: llm-redteam
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

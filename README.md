@@ -46,12 +46,14 @@ npm run dev                   # http://localhost:3000
 | Passkey 登入、一次性 challenge、要求 user verification | `src/lib/auth/webauthn.ts` | ASVS V2 L3、A07 |
 | Session：隨機 token、資料庫只存雜湊、`__Host-` + HttpOnly + Secure + SameSite、閒置/絕對逾時、可撤銷 | `src/lib/auth/session.ts` | ASVS V3 |
 | CSP（nonce + strict-dynamic）、HSTS、X-Frame-Options、COOP/CORP 等安全標頭 | `src/proxy.ts`、`src/lib/security-headers.ts` | ASVS V14、A05 |
-| 環境變數 schema 驗證、缺少就拒絕啟動；祕密只來自環境變數 | `src/lib/env.ts`、`.env.example` | SSDF PW.1、A05 |
+| 環境變數 schema 驗證、缺少就拒絕啟動；祕密只來自環境變數 / Secret Manager 掛載檔（`_FILE`） | `src/lib/env.ts`、`.env.example` | SSDF PW.1、A05 |
+| 金鑰分離與最小權限：正式環境拒絕超級使用者 DB、範例密碼、金鑰共用、執行期持有遷移帳號；載入後從 `process.env` 移除；實際金鑰值逐字遮蔽 | `src/lib/env.ts`、`secret-registry.ts`、[金鑰管理](docs/secrets-management.md) | ASVS V14.3、SSDF PO.5、A02 |
+| Agent 拿不到金鑰：lint 禁止 Agent 程式讀設定 / 環境變數 / 開子行程 | `eslint.config.mjs` | LLM02/06 |
 | 錯誤訊息不洩露內部資訊、結構化日誌自動遮蔽個資與金鑰、稽核日誌 | `src/lib/http.ts`、`logger.ts`、`audit.ts`、`redact.ts` | ASVS V7、A09 |
 | AI Agent：外部資料隔離、工具白名單、權限檢查、高風險操作人工確認、輸出過濾、迭代與呼叫上限 | `src/lib/agent/` | LLM01/02/05/06/07/10、NIST AI RMF |
 | CI：Semgrep / CodeQL（SAST）、npm audit + 簽章驗證（SCA）、gitleaks（Secret）、Dependency Review | `.github/workflows/ci.yml`、`codeql.yml` | SSDF PW.7/PW.8 |
 | 紅隊自動化：ZAP DAST、Schemathesis API 模糊測試、LLM Prompt Injection 測試 | `.github/workflows/redteam-*.yml`、`redteam/` | ASVS V1、LLM Top 10、ATLAS |
-| 供應鏈：Action 釘選 SHA、套件鎖版本、Dependabot 冷卻期、容器 digest、SBOM、SLSA 來源證明 | `release.yml`、`dependabot.yml`、`.npmrc` | SLSA、SSDF PS.2/PS.3 |
+| 供應鏈：Action 釘選 SHA（`npm run lint:workflows` 強制檢查）、最小權限 token、套件鎖版本、Dependabot 冷卻期、容器 digest、SBOM、SLSA 來源證明 | `scripts/check-workflows.mjs`、`release.yml`、`dependabot.yml`、`.npmrc` | SLSA、SSDF PS.2/PS.3 |
 
 ## 文件
 
@@ -60,15 +62,17 @@ npm run dev                   # http://localhost:3000
 - [docs/red-team-playbook.md](docs/red-team-playbook.md)：紅隊測試手冊與定期節奏
 - [docs/threat-model-template.md](docs/threat-model-template.md)：威脅建模範本（STRIDE + MITRE ATLAS）
 - [docs/github-hardening.md](docs/github-hardening.md)：GitHub 帳號與 repo 必做設定
+- [docs/secrets-management.md](docs/secrets-management.md)：金鑰分離、Secret Manager、OIDC、輪替與外洩應變手冊
 - [CLAUDE.md](CLAUDE.md)：給 AI 寫程式時遵守的安全規則
 
 ## 用這個模板開新專案
 
 1. 在 GitHub 上按 **Use this template** 建立新 repo（或 `gh repo create <名稱> --template Huang-Shelly/secure-starter --private`）。
 2. 依 [docs/github-hardening.md](docs/github-hardening.md) 開啟分支保護與 Secret scanning。
-3. 複製 `docs/threat-model-template.md` 為新產品的威脅模型，開發前先填。
-4. 刪掉範例的「筆記」與 Agent 工具，換成自己的功能——但沿用 `secureRoute`、`ownedBy`、`defineTool` 的寫法。
-5. 上線前跑一次 [上線關卡清單](docs/pre-launch-checklist.md)。
+3. 依 [docs/secrets-management.md](docs/secrets-management.md) 為每個服務、每個環境建立獨立金鑰並填寫金鑰清單。
+4. 複製 `docs/threat-model-template.md` 為新產品的威脅模型，開發前先填。
+5. 刪掉範例的「筆記」與 Agent 工具，換成自己的功能——但沿用 `secureRoute`、`ownedBy`、`defineTool` 的寫法。
+6. 上線前跑一次 [上線關卡清單](docs/pre-launch-checklist.md)。
 
 ## 專案結構
 

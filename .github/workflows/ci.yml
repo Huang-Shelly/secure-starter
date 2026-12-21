@@ -34,6 +34,8 @@ jobs:
       - run: npm ci
       - run: npx prisma generate
       - run: npm run lint
+      - name: GitHub Actions 安全檢查（SHA 釘選、最小權限、指令注入）
+        run: npm run lint:workflows
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
